@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { createClient, type QoreChainClient } from "@qorechain/sdk";
 import { createPublicClient, defineChain, http, parseAbi, formatEther, type Hex } from "viem";
+import { DAILY_CHECK } from "./dailyCheck.generated";
 
 // Endpoints come from Vite env vars (VITE_-prefixed). The EVM RPC sends
 // `access-control-allow-origin: *`, so the vault panel reads live from any
@@ -361,6 +362,40 @@ export function App(): JSX.Element {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section style={{ marginTop: "2rem" }}>
+        <h2>Daily verification</h2>
+        {DAILY_CHECK.date ? (
+          <>
+            <p>
+              Latest daily check: <strong>{DAILY_CHECK.date}</strong> (UTC) —{" "}
+              <strong
+                style={{
+                  color: DAILY_CHECK.result === "PASS" ? "#0d5c46" : "#b00020",
+                }}
+              >
+                {DAILY_CHECK.result}
+              </strong>
+              . A GitHub Actions workflow re-reads the live vault every day,
+              verifies it against the recorded run, simulates the allowance
+              against the live state, and runs the local Q-Day drill — all
+              read-only, no keys. This is the entry as of the last dashboard
+              build; the full log is the authority:{" "}
+              <a href="https://github.com/forluhang1109-byte/qore-allowance-agent/blob/main/docs/DAILY_CHECK.md">
+                docs/DAILY_CHECK.md
+              </a>
+              .
+            </p>
+            <ul>
+              {DAILY_CHECK.lines.map((line, i) => (
+                <li key={i}>{line.replaceAll("**", "").replaceAll("`", "")}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>No daily check has run yet — see docs/DAILY_CHECK.md.</p>
+        )}
       </section>
 
       <section style={{ marginTop: "2rem" }}>

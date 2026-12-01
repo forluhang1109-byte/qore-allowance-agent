@@ -7,9 +7,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { toUqor, fmt, simulateAllowance } from "./lib.mjs";
+import { toUqor, fmt, simulateAllowance, simulateVault } from "./lib.mjs";
 
 const allowance = JSON.parse(readFileSync(new URL("./allowance.json", import.meta.url), "utf8"));
+
+// Live vault caps, 2026-12-01 (docs/DEMO.md): hosting 1/3, tools 0.5/1, food blocked.
+const LIVE_VAULT_CAPS = {
+  hosting: { allowed: true, perTxQor: "1", dailyQor: "3" },
+  tools: { allowed: true, perTxQor: "0.5", dailyQor: "1" },
+  food: { allowed: false, perTxQor: "0", dailyQor: "0" },
+};
 
 test("toUqor converts whole and decimal QOR to uqor", () => {
   assert.equal(toUqor("0"), "0");
@@ -128,4 +135,57 @@ test("drill attack 4: after revoke, every payment is refused", () => {
   const out = simulateAllowance(allowance, { perTxQor: "1", dailyQor: "3", revoked: true });
   assert.equal(out.filter((r) => r.paid).length, 0);
   assert.ok(out.every((r) => r.refused === "agent revoked"));
+});
+
+test("simulateVault reproduces the vault lens of the live run: 2 paid, 3 refused", () => {
+  // Live vault state 2026-12-01 after the guardian's 0.5 QOR hosting
+  // withdrawal (docs/DEMO.md). The vault's own caps are stricter than the
+  // authenticator's for tools (0.5 QOR/tx), so API credits is refused here
+  // even though the authenticator paid it.
+  const out = simulateVault(allowance, LIVE_VAULT_CAPS, { hosting: "0.5", tools: "0", food: "0" });
+  const byName = Object.fromEntries(out.map((r) => [r.name, r]));
+  assert.equal(byName["Server hosting"].paid, true);
+  assert.equal(byName["Domain renewal"].paid, true);
+  assert.equal(byName["Design tool subscription"].paid, false);
+  assert.match(byName["Design tool subscription"].refused, /per-tx 0\.5 QOR exceeded/);
+  assert.equal(byName["API credits"].paid, false);
+  assert.match(byName["API credits"].refused, /per-tx 0\.5 QOR exceeded/);
+  assert.equal(byName["Team lunch"].paid, false);
+  assert.match(byName["Team lunch"].refused, /food blocked/);
+  assert.equal(out.filter((r) => r.paid).length, 2);
+});
+
+test("simulateVault: a refused item does not consume its category's daily budget", () => {
+  const out = simulateVault(
+    [
+      { name: "big", category: "tools", qor: "5", to: "qor1big" },
+      { name: "small", category: "tools", qor: "0.5", to: "qor1small" },
+    ],
+    LIVE_VAULT_CAPS,
+    { hosting: "0", tools: "0", food: "0" },
+  );
+  assert.equal(out[0].paid, false);
+  assert.equal(out[1].paid, true);
+});
+
+test("simulateVault: prior spend counts toward the daily cap", () => {
+  // Hosting already spent 2.5 QOR today; a 0.8 QOR item fits the per-tx
+  // cap but would breach the 3 QOR daily cap.
+  const out = simulateVault(
+    [{ name: "hosting", category: "hosting", qor: "0.8", to: "qor1h" }],
+    LIVE_VAULT_CAPS,
+    { hosting: "2.5", tools: "0", food: "0" },
+  );
+  assert.equal(out[0].paid, false);
+  assert.match(out[0].refused, /daily 3 QOR exceeded/);
+});
+
+test("simulateVault: an unknown category is refused, not crashed on", () => {
+  const out = simulateVault(
+    [{ name: "mystery", category: "travel", qor: "0.1", to: "qor1m" }],
+    LIVE_VAULT_CAPS,
+    {},
+  );
+  assert.equal(out[0].paid, false);
+  assert.match(out[0].refused, /unknown category travel/);
 });

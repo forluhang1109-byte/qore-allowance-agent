@@ -26,14 +26,17 @@ Track: **Advanced A — Post-Quantum AI Agents**. Deadline: **2026-12-02 23:59 U
 
 ## What was verified, and where
 
-- `forge test` — 42 tests pass (12 core: caps, nonces, replay, key state;
-  30 edge: cap boundaries to one wei, zero-amount and over-balance
+- `forge test` — 45 tests pass (12 core: caps, nonces, replay, key state;
+  33 edge: cap boundaries to one wei, zero-amount and over-balance
   withdrawals, rule replay, message binding, per-day/per-category
-  accounting, 3 fuzz round-trips). No account needed:
+  accounting, event emission, a per-payment cap looser than the daily cap,
+  3 fuzz round-trips). No account needed:
   `cd contracts && forge test`.
-- `npm test` (agent) — 10 tests pass (amount parsing, allowance.json
-  validation, cap-decision rules, live-run reproduction 3 paid / 2 refused,
-  drill refusal logic). No account needed: `cd agent && npm test`.
+- `npm test` (agent) — 14 tests pass (amount parsing, allowance.json
+  validation, cap-decision rules, vault-simulation rules, live-run
+  reproduction 3 paid / 2 refused through the authenticator and 2 paid /
+  3 refused through the vault, drill refusal logic). No account needed:
+  `cd agent && npm test`.
 - `tsc --noEmit` — clean for `contracts/scripts/`.
 - `node --check` — clean for `agent/agent.mjs`, `agent/drill.mjs`,
   `agent/check.mjs`.
@@ -49,6 +52,17 @@ Track: **Advanced A — Post-Quantum AI Agents**. Deadline: **2026-12-02 23:59 U
   forged-signature refusals manifest.
 - Live testnet read-only checks (`agent/check.mjs`) work against
   `api-testnet.qore.host` (verified 2026-12-01).
+- **CI** (`.github/workflows/ci.yml`): Foundry tests + agent tests + script
+  syntax check + contract scripts typecheck + dashboard build, on every push
+  to `main` and every pull request; all four jobs must pass.
+- **Daily agent check** (`.github/workflows/daily-agent-check.yml`, 02:00 UTC
+  daily; `agent/daily-check.mjs`): read-only — reads the live vault from the
+  public EVM RPC, verifies it against the recorded run, simulates the
+  allowance against the live state, runs the local Q-Day drill, and appends
+  the result to [`docs/DAILY_CHECK.md`](docs/DAILY_CHECK.md). No keys, no
+  signing, no transactions. First entry verified locally 2026-12-01: **PASS**
+  (vault state matches the recorded run, authenticator simulation 3 paid /
+  2 refused, local drill 4/4 refused).
 - Live demo (deploy + agent run + drill) — **done on the testnet 2026-12-01**;
   results recorded in [`docs/DEMO.md`](docs/DEMO.md): agent run 3 paid /
   2 refused by the chain; vault attack blocked (`BadPqcSignature`); guardian

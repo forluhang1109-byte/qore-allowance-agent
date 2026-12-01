@@ -275,6 +275,36 @@ contract AllowanceVaultEdgeTest is Test {
         _withdraw(recipient, 0.5 ether, HOSTING);
     }
 
+    // --- Events ---
+
+    function testSetCategoryEmitsEvent() public {
+        // setUp already made 2 rule changes, so the next one carries ruleNonce 2.
+        vm.expectEmit(true, true, true, true, address(vault));
+        emit AllowanceVault.CategorySet(FOOD, 0.2 ether, 0.5 ether, true, 2);
+        _setCategory(FOOD, 0.2 ether, 0.5 ether, true);
+    }
+
+    function testReceiveEmitsDepositedEvent() public {
+        vm.deal(address(this), 100 ether);
+        vm.expectEmit(true, true, true, true, address(vault));
+        emit AllowanceVault.Deposited(address(this), 1 ether);
+        (bool ok,) = address(vault).call{value: 1 ether}("");
+        assertTrue(ok);
+        assertEq(address(vault).balance, 11 ether);
+    }
+
+    // --- perTxCap above dailyCap: the daily cap binds ---
+
+    /// A category whose per-payment cap is looser than its daily cap: one
+    /// payment can take the whole day, the next must wait for tomorrow.
+    function testPerTxCapAboveDailyCapDailyBinds() public {
+        _setCategory(FOOD, 10 ether, 3 ether, true);
+        _withdraw(recipient, 3 ether, FOOD);
+        bytes memory msg_ = vault.withdrawalMessage(recipient, 1, FOOD, vault.nonce());
+        vm.expectRevert(AllowanceVault.OverDailyCap.selector);
+        vault.withdraw(payable(recipient), 1, FOOD, _sign(msg_));
+    }
+
     // --- Fuzz ---
 
     function testFuzz_WithdrawWithinCaps(uint256 amount) public {

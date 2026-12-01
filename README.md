@@ -1,5 +1,7 @@
 # QoreAllowance — a post-quantum allowance agent
 
+[![CI](https://github.com/forluhang1109-byte/qore-allowance-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/forluhang1109-byte/qore-allowance-agent/actions/workflows/ci.yml)
+
 **Build Before Q-Day · Advanced A: Post-Quantum AI Agents · QoreChain diana testnet**
 
 A team lead funds an allowance for one member. An AI agent pays the member's
@@ -27,8 +29,8 @@ chain:
 |---|---|
 | `contracts/` | `AllowanceVault.sol` (Foundry) + `window.ts` / `vault.ts` CLIs |
 | `agent/` | The allowance agent (`agent.mjs`), the Q-Day drill (`drill.mjs`), read-only verification (`check.mjs`), `allowance.json` |
-| `apps/qore-allowance-web/` | Demo dashboard: live vault state read from the chain (balance, caps, spent today) plus the recorded live run — agent run table, vault attack, Q-Day drill — with explorer links |
-| `docs/` | Architecture, demo transcript, testnet runbook, chain findings |
+| `apps/qore-allowance-web/` | Demo dashboard: live vault state read from the chain (balance, caps, spent today) plus the recorded live run — agent run table, vault attack, Q-Day drill — with explorer links, and the latest daily verification entry |
+| `docs/` | Architecture, demo transcript, testnet runbook, chain findings, daily verification log |
 
 ## Quickstart (testnet only)
 
@@ -68,19 +70,38 @@ Full step-by-step: [`docs/RUNBOOK.md`](docs/RUNBOOK.md). Demo transcript:
 
 ## Tests
 
-52 tests, all passing, no account needed:
+59 tests, all passing, no account needed:
 
-- `contracts/` — **42 Foundry tests**: 12 core (caps, nonces, replay, key
-  state) + 30 edge cases (`AllowanceVaultEdge.t.sol`: cap boundaries to one
+- `contracts/` — **45 Foundry tests**: 12 core (caps, nonces, replay, key
+  state) + 33 edge cases (`AllowanceVaultEdge.t.sol`: cap boundaries to one
   wei, zero-amount and over-balance withdrawals, rule replay, empty
   signatures, message binding to chain id and vault address, per-day and
-  per-category accounting, event emission, 3 fuzz round-trips at 256 runs
+  per-category accounting, event emission, a per-payment cap looser than
+  the daily cap (the daily cap binds), 3 fuzz round-trips at 256 runs
   each). Run: `cd contracts && forge test`.
-- `agent/` — **10 Node tests** (`allowance.test.mjs`): amount parsing
+- `agent/` — **14 Node tests** (`allowance.test.mjs`): amount parsing
   (including the decimal case that crashed the first drill run),
-  `allowance.json` validation, cap-decision rules, and a reproduction of the
-  recorded live run (3 paid / 2 refused) plus the drill's refusal logic.
-  Run: `cd agent && npm test`.
+  `allowance.json` validation, cap-decision rules, vault-simulation rules
+  (blocked category, per-tx and daily caps against live spent-today, unknown
+  category), and a reproduction of the recorded live run (3 paid / 2 refused
+  through the authenticator, 2 paid / 3 refused through the vault) plus the
+  drill's refusal logic. Run: `cd agent && npm test`.
+
+## Continuous checks
+
+- **CI** (`.github/workflows/ci.yml`, runs on every push to `main` and every
+  pull request): Foundry tests, agent tests + script syntax check, contract
+  scripts typecheck, and the dashboard build. All four jobs must pass.
+- **Daily agent check** (`.github/workflows/daily-agent-check.yml`, 02:00 UTC
+  daily): read-only verification of the live demo — it reads the deployed
+  vault from the public EVM RPC, verifies guardian/caps/nonces against the
+  recorded run in [`docs/DEMO.md`](docs/DEMO.md), simulates the allowance
+  against the live spent-today numbers (vault caps and authenticator caps),
+  and runs the local Q-Day drill (two forged-signature attacks simulated
+  against the live vault, two cap-logic simulations). It holds no keys,
+  signs nothing and broadcasts nothing. Results append to
+  [`docs/DAILY_CHECK.md`](docs/DAILY_CHECK.md), committed back by the
+  workflow. Run it locally: `cd agent && node daily-check.mjs`.
 
 ## Testnet addresses
 

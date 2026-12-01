@@ -11,12 +11,16 @@ anyone reviewing the work.
 - **Design**: proposed the allowance scenario (vault + capped agent + drill)
   and the contract shape (per-category caps, PQ-signed rule changes).
 - **Code**: wrote `AllowanceVault.sol`, its Foundry tests, the `window.ts` /
-  `vault.ts` CLIs, `agent.mjs`, `drill.mjs`, `check.mjs`, and the vault
-  panel in `apps/qore-allowance-web/`, following the patterns in the official
+  `vault.ts` CLIs, `agent.mjs`, `drill.mjs`, `check.mjs`, the shared pure
+  logic in `agent/lib.mjs` (amount parsing, cap decisions, vault
+  simulation), the read-only daily check (`agent/daily-check.mjs`), the
+  CI and daily-check GitHub Actions workflows, and the vault panel in
+  `apps/qore-allowance-web/`, following the patterns in the official
   Workshop 2 guide and the `@qorechain/sdk` API.
-- **Review**: ran `forge test` (12 tests), `tsc --noEmit`, `node --check`,
-  `npm run build` for the web app, and read-only checks against the live
-  testnet REST/RPC endpoints.
+- **Review**: ran `forge test` (45 tests), `tsc --noEmit`, `node --check`,
+  `npm run build` for the web app, the daily check against the live vault
+  (first entry: PASS), and read-only checks against the live testnet
+  REST/RPC endpoints.
 
 ## What AI did NOT do
 

@@ -6,6 +6,7 @@
   "description": "A minimal Vite + React + TypeScript QoreChain dApp using @qorechain/sdk to read balances and tokenomics.",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/extract-daily-check.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

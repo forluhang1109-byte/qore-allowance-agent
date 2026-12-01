@@ -36,13 +36,13 @@
 - **A compromised owner account (both keys).** The vault trusts the
   guardian's keys entirely. There is no multi-sig or timelock in this
   version.
-- **The agent's gas wallet being drained.** The gas wallet holds ~3 QOR for
-  fees; an attacker with the agent key could burn it on fees. It never holds
-  the owner's money.
+- **The agent's gas wallet being drained.** The gas wallet holds a few
+  QOR for fees (5 QOR funded in the demo); an attacker with the agent key
+  could burn it on fees. It never holds the owner's money.
 - **Denial of service.** Anyone can submit transactions; the chain's fees
   are the only rate limit. The vault has no allowlist on who may *submit*.
-- **Bugs in the vault contract.** The contract is small (one file, ~150
-  lines) and covered by 12 Foundry tests, but it has not had a professional
+- **Bugs in the vault contract.** The contract is small (one file, ~140
+  lines) and covered by 45 Foundry tests, but it has not had a professional
   audit. Testnet only.
 - **The agent's allowance list being wrong.** `allowance.json` is data the
   owner writes. The chain enforces caps, not judgement: a wrong payee under

@@ -19,9 +19,9 @@ owner account (hybrid secp256k1 + ML-DSA-87, holds the money)
   │     rule "allowance": 1 QOR per payment, 3 QOR per day, uqor only,
   │     expires after 24 h. Enforced by the chain, not by the agent.
   │
-  ├─ gas wallet (hybrid, ~3 QOR) ── submits the agent's requests, pays fees
+  ├─ gas wallet (hybrid) ── submits the agent's requests, pays fees
   │
-  └─ AllowanceVault (EVM, 0x…) ── the reserve
+  └─ AllowanceVault (EVM, 0xa63fAccD00B803fE6CF7d54E4ebfB9ED634f715f) ── the reserve
         guardian = owner
         categories: hosting (1 / 3 QOR), tools (0.5 / 1 QOR), food (blocked)
         withdraw / setCategory: ML-DSA-87 signature, verified on chain by
@@ -50,7 +50,11 @@ owner account (hybrid secp256k1 + ML-DSA-87, holds the money)
 5. **Verify.** `node check.mjs <tx hash|address>` reads the chain: hybrid
    verification events for native transactions, PQC key and window status
    for accounts, vault state for the contract. `apps/qore-allowance-web`
-   shows the same vault state in a browser.
+   shows the same vault state in a browser. Every day, the GitHub Actions
+   daily check (`agent/daily-check.mjs`) re-reads the live vault, verifies
+   it against the recorded run, simulates the allowance against the live
+   state, and runs the local Q-Day drill — read-only, no keys — and appends
+   the result to `docs/DAILY_CHECK.md`.
 
 ## Why two spending paths?
 

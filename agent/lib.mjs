@@ -42,3 +42,28 @@ export function simulateAllowance(items, { perTxQor, dailyQor, allowedCategories
     return { ...item, paid: !refused, refused };
   });
 }
+
+/// The vault's per-category spending rules, as pure logic: for each item the
+/// category must be allowed, the amount must fit the per-payment cap, and
+/// the category's spent-today plus the amount must fit the daily cap. This
+/// mirrors AllowanceVault.withdraw (CategoryNotAllowed, OverPerTxCap,
+/// OverDailyCap), so the daily check can simulate the vault against the
+/// live spent-today numbers without a transaction. `categories` maps a
+/// category name to { allowed, perTxQor, dailyQor }; `spentToday` maps a
+/// category name to the QOR already spent today. Refused items do not
+/// consume any budget.
+export function simulateVault(items, categories, spentToday = {}) {
+  const spent = {};
+  for (const [name, qor] of Object.entries(spentToday)) spent[name] = BigInt(toUqor(qor));
+  return items.map((item) => {
+    const c = categories[item.category];
+    const amount = BigInt(toUqor(item.qor));
+    let refused = null;
+    if (!c) refused = `unknown category ${item.category}`;
+    else if (!c.allowed) refused = `${item.category} blocked`;
+    else if (amount > BigInt(toUqor(c.perTxQor))) refused = `per-tx ${c.perTxQor} QOR exceeded`;
+    else if ((spent[item.category] ?? 0n) + amount > BigInt(toUqor(c.dailyQor))) refused = `daily ${c.dailyQor} QOR exceeded (${fmt(spent[item.category] ?? 0n)} spent)`;
+    if (!refused) spent[item.category] = (spent[item.category] ?? 0n) + amount;
+    return { ...item, paid: !refused, refused };
+  });
+}
