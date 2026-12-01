@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+.pnp.*
+
+# secrets — never commit these
+.env
+*.env
+!.env.example
+
+# build outputs
+out/
+dist/
+cache/
+*.log
+
+# local key files (agent keys live outside the repo by default)
+.qore-allowance/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
