@@ -1,0 +1,50 @@
+# Daily agent check — read-only verification of the live demo, every day.
+#
+# Like Invoice Leash's daily agent run, this keeps a live check on the
+# deployed project — but this one never spends, never signs and never holds
+# keys: it reads the vault from the public EVM RPC, verifies it against the
+# recorded run in docs/DEMO.md, simulates the allowance against the live
+# state, and runs the local Q-Day drill (agent/daily-check.mjs). The result
+# is appended to docs/DAILY_CHECK.md and committed back by this workflow.
+# A FAIL here means the chain disagreed with the recorded run or an attack
+# simulation succeeded; it never means a payment happened.
+name: Daily agent check
+
+on:
+  schedule:
+    # 02:00 UTC daily = 10:00 CST
+    - cron: "0 2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Verify the live vault, simulate, drill
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - name: Install agent dependencies
+        working-directory: agent
+        run: npm ci
+      - name: Run the daily check (read-only)
+        id: daily
+        continue-on-error: true
+        working-directory: agent
+        run: node daily-check.mjs
+      - name: Commit the daily check log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/DAILY_CHECK.md
+          git diff --cached --quiet || git commit -m "Daily agent check $(date -u +%F) [skip ci]"
+          git push
+      - name: Fail the run if the check failed
+        if: steps.daily.outcome == 'failure'
+        run: exit 1
