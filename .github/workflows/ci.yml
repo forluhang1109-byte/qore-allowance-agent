@@ -1,0 +1,83 @@
+# CI — runs on every push to main and on every pull request.
+# Four jobs, all must pass:
+#   contracts           — Foundry tests (45 tests, no account needed)
+#   agent               — Node tests (14 tests) + syntax check of the agent scripts
+#   contracts-typecheck — tsc --noEmit for the contract scripts (window.ts, vault.ts)
+#   web                 — the demo dashboard build (tsc + vite)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  contracts:
+    name: Foundry tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Run Foundry tests
+        working-directory: contracts
+        run: forge test
+
+  agent:
+    name: Agent tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - name: Install agent dependencies
+        working-directory: agent
+        run: npm ci
+      - name: Check agent scripts parse
+        working-directory: agent
+        run: node --check agent.mjs && node --check drill.mjs && node --check check.mjs && node --check daily-check.mjs
+      - name: Run agent tests
+        working-directory: agent
+        run: npm test
+
+  contracts-typecheck:
+    name: Contract scripts typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: contracts/pnpm-lock.yaml
+      - name: Install contract script dependencies
+        working-directory: contracts
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck contract scripts
+        working-directory: contracts
+        run: pnpm typecheck
+
+  web:
+    name: Dashboard build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/qore-allowance-web/package-lock.json
+      - name: Install dashboard dependencies
+        working-directory: apps/qore-allowance-web
+        run: npm ci
+      - name: Build the dashboard
+        working-directory: apps/qore-allowance-web
+        run: npm run build
