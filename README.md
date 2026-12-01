@@ -27,17 +27,17 @@ chain:
 |---|---|
 | `contracts/` | `AllowanceVault.sol` (Foundry) + `window.ts` / `vault.ts` CLIs |
 | `agent/` | The allowance agent (`agent.mjs`), the Q-Day drill (`drill.mjs`), read-only verification (`check.mjs`), `allowance.json` |
-| `apps/qore-allowance-web/` | Dashboard, scaffolded with `create-qorechain-dapp` (fullstack-web) and extended with a vault-status panel |
-| `docs/` | Architecture, demo transcript, testnet runbook |
+| `apps/qore-allowance-web/` | Demo dashboard: live vault state read from the chain (balance, caps, spent today) plus the recorded live run — agent run table, vault attack, Q-Day drill — with explorer links |
+| `docs/` | Architecture, demo transcript, testnet runbook, chain findings |
 
 ## Quickstart (testnet only)
 
 ```sh
 # 1. Contracts: tests need no account
-cd contracts && pnpm install && pnpm forge-std && forge test   # 12 tests pass
+cd contracts && pnpm install && pnpm forge-std && forge test   # 42 tests pass
 
 # 2. Agent: install, then create throwaway testnet keys
-cd ../agent && npm install
+cd ../agent && npm install && npm test   # 10 tests pass (amount parsing, cap rules, live-run reproduction)
 node agent.mjs owner-init           # owner account (testnet only)
 node agent.mjs init                 # agent key + gas wallet
 # Fund both from the dashboard faucet (100 QOR / 24h): dashboard.qorechain.io/faucet
@@ -63,7 +63,24 @@ node check.mjs <tx hash or address>
 ```
 
 Full step-by-step: [`docs/RUNBOOK.md`](docs/RUNBOOK.md). Demo transcript:
-[`docs/DEMO.md`](docs/DEMO.md).
+[`docs/DEMO.md`](docs/DEMO.md). Chain findings from the live run:
+[`docs/CHAIN_NOTES.md`](docs/CHAIN_NOTES.md).
+
+## Tests
+
+52 tests, all passing, no account needed:
+
+- `contracts/` — **42 Foundry tests**: 12 core (caps, nonces, replay, key
+  state) + 30 edge cases (`AllowanceVaultEdge.t.sol`: cap boundaries to one
+  wei, zero-amount and over-balance withdrawals, rule replay, empty
+  signatures, message binding to chain id and vault address, per-day and
+  per-category accounting, event emission, 3 fuzz round-trips at 256 runs
+  each). Run: `cd contracts && forge test`.
+- `agent/` — **10 Node tests** (`allowance.test.mjs`): amount parsing
+  (including the decimal case that crashed the first drill run),
+  `allowance.json` validation, cap-decision rules, and a reproduction of the
+  recorded live run (3 paid / 2 refused) plus the drill's refusal logic.
+  Run: `cd agent && npm test`.
 
 ## Testnet addresses
 

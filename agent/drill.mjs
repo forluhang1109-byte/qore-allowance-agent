@@ -32,6 +32,7 @@ import {
   buildPhantomExecuteCosmos, fetchAuthNonce, generatePqcKeypair, pqcSign,
   decodeAuthenticatorExecutions,
 } from "@qorechain/sdk";
+import { toUqor, hex } from "./lib.mjs";
 
 const CHAIN_ID = "qorechain-diana";
 const REST = process.env.QORE_REST ?? "https://api-testnet.qore.host";
@@ -62,12 +63,6 @@ const readEnv = (file) => {
   return Object.fromEntries(readFileSync(file, "utf8").split("\n").filter((l) => /^[A-Z0-9_]+=/.test(l))
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^"(.*)"$/, "$1")]));
 };
-const hex = (b) => Buffer.from(b).toString("hex");
-const toUqor = (qor) => {
-  const [i, f = ""] = String(qor).split(".");
-  return (BigInt(i || "0") * 1000000n + BigInt((f + "000000").slice(0, 6) || "0")).toString();
-};
-
 const owner = async () => deriveUnifiedAccount(readEnv(OWNER_ENV).QORE_MNEMONIC, 0);
 const gas = async () => deriveUnifiedAccount(readEnv(AGENT_ENV).GAS_MNEMONIC, 0);
 const agentKey = () => {

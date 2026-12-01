@@ -41,6 +41,7 @@ import {
   buildPhantomExecuteCosmos, fetchAuthNonce, fetchSpendingRules, fetchAuthenticators,
   decodeAuthenticatorExecutions,
 } from "@qorechain/sdk";
+import { toUqor, fmt, hex } from "./lib.mjs";
 
 const CHAIN_ID = "qorechain-diana";
 const REST = process.env.QORE_REST ?? "https://api-testnet.qore.host";
@@ -61,14 +62,6 @@ const writeSecret = (file, lines) => {
   writeFileSync(file, lines.join("\n") + "\n", { mode: 0o600 });
   chmodSync(file, 0o600);
 };
-const toUqor = (qor) => {
-  if (!/^\d+(\.\d{1,6})?$/.test(String(qor))) throw new Error(`amount in QOR, e.g. 1 or 0.5 (got "${qor}")`);
-  const [i, f = ""] = String(qor).split(".");
-  return (BigInt(i) * 1000000n + BigInt((f + "000000").slice(0, 6))).toString();
-};
-const fmt = (uqor) => `${(Number(uqor) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} QOR`;
-const hex = (b) => Buffer.from(b).toString("hex");
-
 const owner = async () => deriveUnifiedAccount(readEnv(OWNER_ENV).QORE_MNEMONIC, 0);
 const gas = async () => deriveUnifiedAccount(readEnv(AGENT_ENV).GAS_MNEMONIC, 0);
 const agentKey = () => {

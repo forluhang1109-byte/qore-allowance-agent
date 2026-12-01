@@ -17,8 +17,8 @@ Track: **Advanced A — Post-Quantum AI Agents**. Deadline: **2026-12-02 23:59 U
 
 - [ ] Public GitHub repository, MIT licence (`LICENSE` in repo root)
 - [ ] README (`README.md` — what it does, how to run, testnet usage)
-- [ ] Cover image for the project page
-- [ ] Video ≤ 3 minutes (demo: agent run + vault attack + drill result)
+- [x] Cover image for the project page (`docs/cover.png`, 2048×1152)
+- [x] Video ≤ 3 minutes (demo: agent run + vault attack + drill result — `docs/demo.mp4`, 67 s, real terminal recording of the live testnet re-run)
 - [ ] Testnet address(es) listed on the project page (vault + owner; press
       **Check again** after adding any deployer address)
 - [ ] Registration complete: GitHub + X + QoreX testnet address connected
@@ -26,12 +26,27 @@ Track: **Advanced A — Post-Quantum AI Agents**. Deadline: **2026-12-02 23:59 U
 
 ## What was verified, and where
 
-- `forge test` — 12 tests pass (caps, nonces, replay, key state). No account
-  needed: `cd contracts && forge test`.
+- `forge test` — 42 tests pass (12 core: caps, nonces, replay, key state;
+  30 edge: cap boundaries to one wei, zero-amount and over-balance
+  withdrawals, rule replay, message binding, per-day/per-category
+  accounting, 3 fuzz round-trips). No account needed:
+  `cd contracts && forge test`.
+- `npm test` (agent) — 10 tests pass (amount parsing, allowance.json
+  validation, cap-decision rules, live-run reproduction 3 paid / 2 refused,
+  drill refusal logic). No account needed: `cd agent && npm test`.
 - `tsc --noEmit` — clean for `contracts/scripts/`.
 - `node --check` — clean for `agent/agent.mjs`, `agent/drill.mjs`,
   `agent/check.mjs`.
 - `npm run build` — clean for `apps/qore-allowance-web/`.
+- Dashboard (`apps/qore-allowance-web/`) — live vault state read from the
+  chain on load (balance, caps, spent today) plus the recorded live run
+  (agent run table, vault attack, Q-Day drill) with explorer links; falls
+  back to the recorded state, labelled, if the live read fails.
+- Chain findings (`docs/CHAIN_NOTES.md`) — ten observed findings from the
+  live run: the decimal-QOR drill bug, the REST indexer lag, the observed
+  0.12 QOR registration fee, QoreX sign-in behaviour, the faucet double
+  cooldown, EVM RPC CORS, the scoped-window requirement, and how
+  forged-signature refusals manifest.
 - Live testnet read-only checks (`agent/check.mjs`) work against
   `api-testnet.qore.host` (verified 2026-12-01).
 - Live demo (deploy + agent run + drill) — **done on the testnet 2026-12-01**;
